@@ -23,6 +23,9 @@ sr2 = job.open("stage2_sr.tif")       # xarray, reflectance (needs [geo])
 job.download("results/")              # every file, under results/<job id>/
 ```
 
+No Python needed: the [web page](https://adb-sr.github.io/sr-client/) does the same in the
+browser with your API key (source in [`docs/`](docs/)).
+
 A [Colab notebook](notebooks/workshop.ipynb) walks through the whole thing. Two more notebooks
 go with the SSTA workshop sessions ([all notebooks, with links to open them in Colab](notebooks/README.md)):
 

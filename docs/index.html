@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Super-resolution service</title>
+<meta name="description" content="Make super-resolved Sentinel-2 images (10 m to 2.5 m) with the SR service: choose a place and a date, check the price, compare and download.">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<!-- service bar: name, tabs, account -->
+<div class="svc">
+  <div class="in">
+    <div class="svc-name"><span class="svc-mark"><i data-icon="image"></i></span><div><b>Super-resolution service</b><small>Sentinel-2 at 10 m → 2.5 m</small></div></div>
+    <nav class="tabs" id="tabs" aria-label="Service" hidden>
+      <a href="#new" id="tNew" aria-current="page"><i data-icon="plus"></i>New image</a>
+      <a href="#jobs" id="tJobs"><i data-icon="grid"></i>My images <span class="count" id="tCount" hidden></span></a>
+    </nav>
+    <div class="acct" id="acct" hidden>
+      <div class="budget" title="What is left of your budget for new images">
+        <div class="budget-line"><span id="aLeft"></span><small id="aOf"></small></div>
+        <div class="meter"><i id="aMeter"></i></div>
+      </div>
+      <details class="who" id="aMenu">
+        <summary aria-label="Account"><span class="avatar" id="aAvatar"></span></summary>
+        <div class="who-pop">
+          <b id="aMail"></b>
+          <small id="aLimits"></small>
+          <small id="aExpires"></small>
+          <div class="sep"></div>
+          <button type="button" class="quiet" id="cCopy"><i data-icon="key"></i>Copy my key</button>
+          <button type="button" class="quiet" id="cLeave"><i data-icon="out"></i>Disconnect</button>
+        </div>
+      </details>
+    </div>
+  </div>
+</div>
+
+<main class="wrap">
+  <!-- connect -->
+  <section id="signin" class="signin">
+    <div class="panel signin-card">
+      <span class="svc-mark big"><i data-icon="image"></i></span>
+      <h1>Make a super-resolved image</h1>
+      <p class="lead">Choose a place and a date. The service finds clear Sentinel-2 images and makes an image with 2.5 m pixels: to compare here, to put on a slide, or to open in QGIS or a Python notebook.</p>
+      <form id="cForm" class="stack" autocomplete="on">
+        <label>API key
+          <span class="keyrow"><input id="cKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="srk_…" required><button type="button" class="quiet" id="cShow" aria-pressed="false" aria-label="Show the key" title="Show the key"><i data-icon="eye"></i></button></span>
+        </label>
+        <button class="go" type="submit" id="cGo">Connect</button>
+        <div class="bad-box" id="cErr" hidden role="alert"></div>
+      </form>
+      <p class="small">Use the key you were given for the service: it starts with <code>srk_</code> and is the same key the <a id="cRepo" href="https://github.com/adb-sr/sr-client" rel="noopener">Python client</a> uses. It goes only to the image service and is kept in this browser, so you stay connected until you disconnect. No key yet? Ask the team that runs the service.</p>
+    </div>
+  </section>
+
+  <div id="app" hidden>
+    <!-- ============================================================ new image -->
+    <section id="vNew" class="newgrid">
+      <div class="stack formcol">
+        <div class="panel" id="where">
+          <h2><span class="num">1</span>Area</h2>
+          <label>Place
+            <select id="pReady"></select>
+          </label>
+          <p class="small" id="pNote"></p>
+          <div id="own" class="stack">
+            <label>Find a place <span class="hint">a name, or coordinates like 14.5995, 120.9842. You can also click on the map.</span>
+              <span class="row" style="flex-wrap:nowrap"><input id="pSearch" placeholder="e.g. Tacloban City"><button type="button" id="pFind">Find</button></span>
+            </label>
+            <div id="pHits" class="hits"></div>
+            <div class="fields two">
+              <label>Latitude<input id="pLat" type="number" step="any" min="-60" max="70"></label>
+              <label>Longitude<input id="pLon" type="number" step="any" min="-180" max="180"></label>
+            </div>
+          </div>
+          <label>Size <span class="hint" id="pKmText"></span>
+            <input id="pKm" type="range" min="0.5" max="5" step="0.5" value="2">
+          </label>
+        </div>
+
+        <div class="panel" id="when">
+          <h2><span class="num">2</span>Date</h2>
+          <label>Target date <span class="hint">the image is built from clear Sentinel-2 images around this date</span>
+            <input id="dDate" type="date" min="2017-01-01" required>
+          </label>
+        </div>
+
+        <div class="panel" id="what">
+          <h2><span class="num">3</span>Processing</h2>
+          <div class="choices" role="radiogroup" aria-label="Stages">
+            <label class="choice"><input type="radio" name="stages" value="12" checked><span><b>Stage 1 and stage 2</b><small>The sharpest image. Stage 2 refines stage 1 and generates fine detail.</small></span></label>
+            <label class="choice"><input type="radio" name="stages" value="1"><span><b>Stage 1 only</b><small>Faster and cheaper. Stays closest to the Sentinel-2 images. You can add stage 2 later.</small></span></label>
+          </div>
+          <div id="strengthBox" class="stack">
+            <b class="sub">Stage 2 strength</b>
+            <div class="choices three" role="radiogroup" aria-label="Stage 2 strength">
+              <label class="choice"><input type="radio" name="strength" value="100"><span><b>Light</b><small>Changes stage 1 the least.</small></span></label>
+              <label class="choice"><input type="radio" name="strength" value="250" checked><span><b>Standard</b><small>The setting of the model.</small></span></label>
+              <label class="choice"><input type="radio" name="strength" value="500"><span><b>Strong</b><small>Most generated detail. Costs twice as much.</small></span></label>
+            </div>
+          </div>
+          <details id="more">
+            <summary>Advanced options</summary>
+            <div class="fields" style="margin-top:14px">
+              <label>Search before the date <span class="hint">days, 0 to 365</span><input id="oBefore" type="number" min="0" max="365" step="1" value="45"></label>
+              <label>Search after the date <span class="hint">days, 0 to 365</span><input id="oAfter" type="number" min="0" max="365" step="1" value="45"></label>
+              <label>Cloud limit <span class="hint">% of a Sentinel-2 image, 1 to 100</span><input id="oCloud" type="number" min="1" max="100" step="1" value="40"></label>
+              <label>Clear share <span class="hint">% of each tile that must be clear, 0 to 100</span><input id="oClear" type="number" min="0" max="100" step="5" value="70"></label>
+              <label>Different images needed <span class="hint">per tile, 1 to 8; tiles with fewer stay empty</span><input id="oRevisits" type="number" min="1" max="8" step="1" value="1"></label>
+              <label>Stage 2 noise level (tau) <span class="hint">10 to 1000; light 100, standard 250, strong 500</span><input id="oTau" type="number" min="10" max="1000" step="1" value="250"></label>
+              <label>Stage 2 steps (nfe) <span class="hint">10 up to tau; empty = same as tau. Cost grows with the steps.</span><input id="oNfe" type="number" min="10" max="1000" step="1" placeholder="same as tau"></label>
+              <label>Random seed <span class="hint">another seed gives another version of the generated detail</span><input id="oSeed" type="number" min="0" max="2147483647" step="1" value="0"></label>
+            </div>
+            <div class="stack" style="margin-top:14px">
+              <label class="check"><input type="checkbox" id="oBands" checked> Also make the red-edge and short-wave infrared bands at 2.5 m (<code>bands20_sr.tif</code>)</label>
+              <label class="check"><input type="checkbox" id="oCache" checked> Use an image that was already made with the same settings, if there is one (free and at once)</label>
+              <div><button type="button" class="small-btn" id="oReset">Back to the standard settings</button></div>
+            </div>
+          </details>
+        </div>
+      </div>
+
+      <div class="stack sidecol">
+        <div class="panel mapcard"><div id="map" aria-label="Map of the chosen area. Click to move the area."></div></div>
+        <div class="panel" id="summary">
+          <h2>Your request</h2>
+          <dl class="kv" id="sumKv"></dl>
+          <div id="est" class="stack" aria-live="polite"></div>
+          <button type="button" class="go big" id="make"><i data-icon="spark"></i>Make the image</button>
+          <p class="small" id="makeNote">Checking is free. Your budget is only used when a new image is made.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ my images -->
+    <section id="vJobs" class="stack" hidden>
+      <div class="row spread"><h1>My images</h1><button type="button" class="small-btn" id="mRefresh"><i data-icon="refresh"></i>Refresh</button></div>
+      <div class="panel flush"><div id="mList"></div></div>
+      <p class="small">Images and their files stay available for 30 days.</p>
+    </section>
+
+    <!-- ============================================================ one image -->
+    <section id="vJob" class="stack" style="gap:18px" hidden>
+      <a href="#jobs" class="backlink"><i data-icon="back"></i>My images</a>
+      <div class="jobhead">
+        <div class="stack" style="gap:6px;min-width:0">
+          <div class="row" style="gap:12px"><h1 id="jTitle">Your image</h1><span class="chip" id="jStatus"></span></div>
+          <p class="muted" id="jSummary"></p>
+        </div>
+        <div class="row">
+          <button type="button" id="jCancel" hidden>Cancel</button>
+          <button type="button" class="go" id="jUpgrade" hidden><i data-icon="spark"></i>Add stage 2</button>
+          <button type="button" id="jAgain" title="Fill the form with the settings of this image"><i data-icon="copy"></i>Use these settings</button>
+        </div>
+      </div>
+      <div id="jSteps" class="steps"></div>
+      <div id="jMsg" class="stack" aria-live="polite"></div>
+      <div id="jNet" class="warn-box" role="status" hidden></div>
+
+      <div class="jobgrid" id="jBody" hidden>
+        <div class="panel flush viewcard" id="viewCard">
+          <div class="vbar">
+            <div class="seg" role="group" aria-label="View">
+              <button type="button" id="vmCompare" aria-pressed="true">Compare</button>
+              <button type="button" id="vmSingle" aria-pressed="false">Single</button>
+            </div>
+            <label class="inline" id="vLwrap"><span id="vLname">Left</span> <select id="vL"></select></label>
+            <label class="inline" id="vRwrap">Right <select id="vR"></select></label>
+            <button type="button" class="small-btn toggle" id="vMaskBtn" aria-pressed="false" disabled title="Shows where the service had few clear Sentinel-2 images or none"><i data-icon="layers"></i>Validity mask</button>
+            <span class="sp"></span>
+            <div class="zoomer" role="group" aria-label="Zoom">
+              <button type="button" class="small-btn" id="vOut" aria-label="Zoom out"><i data-icon="minus"></i></button>
+              <button type="button" class="small-btn" id="vPct" title="Show the whole image">Fit</button>
+              <button type="button" class="small-btn" id="vIn" aria-label="Zoom in"><i data-icon="plus"></i></button>
+              <button type="button" class="small-btn" id="vFull" aria-label="Full screen" title="Full screen"><i data-icon="expand"></i></button>
+            </div>
+          </div>
+          <div class="viewer" id="viewer">
+            <div class="vworld" id="vWorld">
+              <div class="vlayer" id="vRight"></div>
+              <div class="vlayer" id="vLeft"></div>
+              <canvas class="vmask" id="vMask" hidden></canvas>
+            </div>
+            <div class="vdivider" id="vDiv" role="slider" tabindex="0" aria-label="Dividing line between the left and the right image" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><span class="grip"><i data-icon="code"></i></span></div>
+            <span class="vtag left" id="vTagL"></span><span class="vtag right" id="vTagR"></span>
+            <div class="vscale" id="vScale"><i></i><span></span></div>
+            <div class="vlegend" id="vLegend" hidden><span><i style="background:#f6b100"></i>Few clear images</span><span><i style="background:#e5484d"></i>No data</span></div>
+            <div class="vload" id="vLoad" hidden></div>
+          </div>
+          <p class="small vnote" id="vNote"></p>
+        </div>
+
+        <aside class="stack side">
+          <div class="panel" id="qPanel">
+            <h2><i data-icon="check"></i>Quality</h2>
+            <div id="qCover"></div>
+            <div id="qWarn" class="stack"></div>
+          </div>
+          <div class="panel" id="iPanel">
+            <h2><i data-icon="layers"></i>Sentinel-2 inputs</h2>
+            <p class="small" id="iNote"></p>
+            <div id="iList" class="scenes"></div>
+          </div>
+        </aside>
+      </div>
+
+      <div id="files" class="uses" hidden>
+        <div class="panel use"><h2><i data-icon="image"></i>For slides and documents</h2><p class="small">Colour pictures (PNG), ready to paste.</p><div class="stack" id="fPng"></div></div>
+        <div class="panel use"><h2><i data-icon="map"></i>For QGIS and other GIS</h2><p class="small">GeoTIFF files with coordinates. Bands 1 to 4: red, green, blue, near-infrared, as reflectance × 10000. In QGIS, set Min 0 and Max 3000 if the image looks dark.</p><div class="stack" id="fTif"></div></div>
+        <div class="panel use"><h2><i data-icon="code"></i>For a Python notebook</h2><p class="small">Paste into Colab or Jupyter.</p><pre id="fCode"></pre><div class="row"><button type="button" class="small-btn" id="fCopy"><i data-icon="copy"></i>Copy with my key</button></div></div>
+      </div>
+
+      <details class="panel" id="dPanel" hidden>
+        <summary><h2>Details of this image</h2></summary>
+        <dl class="kv wide" id="dKv"></dl>
+      </details>
+      <p class="small" id="jCredit"></p>
+    </section>
+  </div>
+</main>
+<dialog id="tDlg" class="thumbdlg" aria-labelledby="tTitle">
+  <div class="in">
+    <div class="row spread"><h2 id="tTitle"></h2><button type="button" class="quiet" id="tClose">Close</button></div>
+    <div class="tpic" id="tPic"></div>
+    <p class="small" id="tCap"></p>
+    <div class="row spread"><button type="button" class="small-btn" id="tPrev">← Earlier</button><span class="small" id="tPos"></span><button type="button" class="small-btn" id="tNext">Later →</button></div>
+  </div>
+</dialog>
+<footer class="foot"></footer>
+<script src="config.js"></script>
+<script src="site.js"></script>
+<script src="vendor/leaflet.js"></script>
+<script src="areas.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

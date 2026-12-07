@@ -26,8 +26,8 @@ job.download("results/")              # every file, under results/<job id>/
 No Python needed: the [web page](https://adb-sr.github.io/sr-client/) does the same in the
 browser with your API key (source in [`docs/`](docs/)).
 
-A [walkthrough notebook](notebooks/workshop.ipynb)
-([open in Colab](https://colab.research.google.com/github/adb-sr/sr-client/blob/main/notebooks/workshop.ipynb))
+A [walkthrough notebook](notebooks/walkthrough.ipynb)
+([open in Colab](https://colab.research.google.com/github/adb-sr/sr-client/blob/main/notebooks/walkthrough.ipynb))
 takes you through the whole thing with your API key: estimate an area, run stage 1 and then
 stage 2, compare the results with the Sentinel-2 input, and download the files.
 

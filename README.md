@@ -26,17 +26,10 @@ job.download("results/")              # every file, under results/<job id>/
 No Python needed: the [web page](https://adb-sr.github.io/sr-client/) does the same in the
 browser with your API key (source in [`docs/`](docs/)).
 
-The [demo notebook](notebooks/demo1_super_resolution.ipynb)
-([open in Colab](https://colab.research.google.com/github/adb-sr/sr-client/blob/main/notebooks/demo1_super_resolution.ipynb))
-walks through the service with no coding needed. Pick one of seven places (five in the
-Philippines, Bangkok, Phnom Penh), then go part by part: the 8 inputs, stage 1, stage 2 and one
-dial experiment, each with a question. Every part has a one-line cell that shows the images and
-controls, and a collapsed "Under the hood" cell with the plain client code behind it (search,
-manifest, tiles, quality flags, files). "Going deeper" at the end covers all dial settings
-(`tau`, `nfe`), what the model invents (seeds) and a check against real 1 m images.
-
-The notebook is generated: edit `tools/demos/` (`places.py`, the helper files and
-`build_demo1.py`) and rebuild, do not edit the `.ipynb` file.
+A [walkthrough notebook](notebooks/walkthrough.ipynb)
+([open in Colab](https://colab.research.google.com/github/adb-sr/sr-client/blob/main/notebooks/walkthrough.ipynb))
+takes you through the whole thing with your API key: estimate an area, run stage 1 and then
+stage 2, compare the results with the Sentinel-2 input, and download the files.
 
 ## What you get
 

@@ -22,4 +22,4 @@ More on the hackathon: [`hackathon/README.md`](hackathon/README.md).
 
 | Notebook | What it is | You need | Open |
 |---|---|---|---|
-| [`workshop.ipynb`](workshop.ipynb) | A short tour of the Python client: estimate, submit, open and download the results. | your email address | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/adb-sr/sr-client/blob/main/notebooks/workshop.ipynb) |
+| [`walkthrough.ipynb`](walkthrough.ipynb) | A short tour of the Python client: estimate, submit, open and download the results. | your API key | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/adb-sr/sr-client/blob/main/notebooks/walkthrough.ipynb) |
